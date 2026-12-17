@@ -23,11 +23,14 @@ public class TrustedTenantHeaderFilter implements WebFilter, Ordered {
     static final String EMPLOYEE_HEADER = "X-Authenticated-Employee-Id";
     private static final PathPattern POINT_API_PATH =
             PathPatternParser.defaultInstance.parse("/api/time-clock/**");
+    private static final PathPattern POINT_SYNC_PATH =
+            PathPatternParser.defaultInstance.parse("/api/time-clock/events/sync");
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String decodedPath = UriUtils.decode(exchange.getRequest().getURI().getRawPath(), StandardCharsets.UTF_8);
-        if (!POINT_API_PATH.matches(PathContainer.parsePath(decodedPath))) {
+        PathContainer path = PathContainer.parsePath(decodedPath);
+        if (!POINT_API_PATH.matches(path)) {
             return chain.filter(exchange);
         }
 
@@ -49,6 +52,11 @@ public class TrustedTenantHeaderFilter implements WebFilter, Ordered {
                     }
 
                     String employeeId = jwtAuthentication.getToken().getClaimAsString("employeeId");
+                    if (POINT_SYNC_PATH.matches(path) && (employeeId == null || employeeId.isBlank())) {
+                        exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                        return exchange.getResponse().setComplete();
+                    }
+
                     ServerWebExchange trustedExchange = exchange.mutate()
                             .request(request -> {
                                 request.headers(headers -> {
