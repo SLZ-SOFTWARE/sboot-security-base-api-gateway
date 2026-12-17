@@ -39,37 +39,33 @@ class TrustedTenantHeaderFilterTest {
     }
 
     @Test
-    void removesSpoofedEmployeeHeaderWhenAuthenticatedClaimIsMissing() {
+    void rejectsSyncWhenAuthenticatedEmployeeClaimIsMissing() {
         ServerWebExchange exchange = exchange("/api/time-clock/events/sync", "tenant-a", null);
-        AtomicReference<String> tenant = new AtomicReference<>();
-        AtomicReference<String> employee = new AtomicReference<>();
+        AtomicReference<Boolean> forwarded = new AtomicReference<>(false);
         WebFilterChain chain = current -> {
-            tenant.set(current.getRequest().getHeaders().getFirst(TrustedTenantHeaderFilter.TENANT_HEADER));
-            employee.set(current.getRequest().getHeaders().getFirst(TrustedTenantHeaderFilter.EMPLOYEE_HEADER));
+            forwarded.set(true);
             return Mono.empty();
         };
 
         StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
 
-        assertThat(tenant.get()).isEqualTo("tenant-a");
-        assertThat(employee.get()).isNull();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(forwarded.get()).isFalse();
     }
 
     @Test
-    void removesSpoofedEmployeeHeaderWhenAuthenticatedClaimIsBlank() {
+    void rejectsSyncWhenAuthenticatedEmployeeClaimIsBlank() {
         ServerWebExchange exchange = exchange("/api/time-clock/events/sync", "tenant-a", "   ");
-        AtomicReference<String> tenant = new AtomicReference<>();
-        AtomicReference<String> employee = new AtomicReference<>();
+        AtomicReference<Boolean> forwarded = new AtomicReference<>(false);
         WebFilterChain chain = current -> {
-            tenant.set(current.getRequest().getHeaders().getFirst(TrustedTenantHeaderFilter.TENANT_HEADER));
-            employee.set(current.getRequest().getHeaders().getFirst(TrustedTenantHeaderFilter.EMPLOYEE_HEADER));
+            forwarded.set(true);
             return Mono.empty();
         };
 
         StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
 
-        assertThat(tenant.get()).isEqualTo("tenant-a");
-        assertThat(employee.get()).isNull();
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(forwarded.get()).isFalse();
     }
 
     @Test
