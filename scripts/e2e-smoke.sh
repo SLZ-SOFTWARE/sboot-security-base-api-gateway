@@ -176,7 +176,7 @@ assert_sync_result() {
   employee_id="$3"
   event_id="$4"
   expected="$5"
-  correlation_id="e2e-h08-${tenant}-$(date +%s)-$"
+  correlation_id="e2e-h08-${tenant}-$(date +%s)"
   response_file="$(mktemp)"
   headers_file="$(mktemp)"
   payload="{\"employeeId\":\"$employee_id\",\"clientEventId\":\"$event_id\",\"occurredAt\":\"2026-12-17T09:00:00Z\"}"
@@ -228,4 +228,5 @@ assert_sync_result "B" "$TENANT_B_TOKEN" "$TENANT_B_EMPLOYEE_ID" "$SYNC_EVENT_ID
 
 echo "H08 Gateway-to-service sync smoke passed."
 
-echo "Authenticated gateway smoke preflight passed."
+
+echo "Authenticated gateway and H08 sync smoke passed."
